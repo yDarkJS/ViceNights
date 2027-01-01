@@ -6,7 +6,7 @@
 
 ![ViceNights multilingual menu previews](art/languages.png)
 
-[![Watch the ViceNights showcase](art/showcase.jpg)](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Horizontal-V2.mp4)
+![ViceNights gameplay demonstration — animated showcase](art/showcase.gif)
 
 [**Download v0.27 for PS5**](https://github.com/yDarkJS/ViceNights/releases/tag/v0.27) · [Watch the demonstration](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Horizontal-V2.mp4) · [Vertical showcase](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Vertical-V2.mp4)
 
