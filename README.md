@@ -6,9 +6,9 @@
 
 ![ViceNights multilingual menu previews](art/languages.png)
 
-![ViceNights gameplay demonstration — animated showcase](art/showcase.gif)
+[![ViceNights gameplay demonstration — animated showcase](art/showcase.gif)](https://www.youtube.com/watch?v=0iKNQtivYbA)
 
-[**Download v0.27 for PS5**](https://github.com/yDarkJS/ViceNights/releases/tag/v0.27) · [Watch the demonstration](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Horizontal-V2.mp4) · [Vertical showcase](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Vertical-V2.mp4)
+[**Download v0.27 for PS5**](https://github.com/yDarkJS/ViceNights/releases/tag/v0.27) · [Watch the full showcase on YouTube](https://www.youtube.com/watch?v=0iKNQtivYbA) · [Vertical showcase](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Vertical-V2.mp4)
 
 ![Platform](https://img.shields.io/badge/Platform-PS5-0070D1)
 ![Game](https://img.shields.io/badge/Game-GTA%20VI-ff1493)
