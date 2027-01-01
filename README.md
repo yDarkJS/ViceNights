@@ -8,7 +8,11 @@
 
 ![ViceNights multilingual menu previews](art/languages.png)
 
-[![ViceNights gameplay demonstration — animated showcase](art/showcase.gif)](https://www.youtube.com/watch?v=0iKNQtivYbA)
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=0iKNQtivYbA">
+    <img src="art/showcase.gif" alt="ViceNights gameplay demonstration - animated showcase" width="544">
+  </a>
+</p>
 
 [**Download v0.27 for PS5**](https://github.com/yDarkJS/ViceNights/releases/tag/v0.27) · [Watch the full showcase on YouTube](https://www.youtube.com/watch?v=0iKNQtivYbA) · [Vertical showcase](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Vertical-V2.mp4)
 
