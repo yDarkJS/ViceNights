@@ -1,8 +1,38 @@
-# ViceNights 0.27
+# ViceNights 0.33
 
 GTA VI story mode on PS5 • VIModLoader 0.36 • VISE plugin • PedroModz (yDarkJS)
 
 ![Menu previews in English, Portuguese and Spanish](art/languages.png)
+
+## Changes in 0.33
+
+The search now checks seven follower positions. An ambient group flag alone no longer disqualifies a passenger when the game provides no existing script group. If the leader is unavailable, the plugin requires a verified follower slot and another member to identify the group for restoration. The driver group must still be confirmed before boarding.
+
+The previous generic group message now distinguishes a leader, protected group, existing driver group and unconfirmed membership. Group leaders and protected groups remain excluded. The probability, payment and privacy systems are unchanged.
+
+## Changes in 0.32
+
+When the focused NPC cannot be invited, the search also checks the first two follower slots in that group. A valid group index and a confirmed membership flag can now establish membership while the individual group query catches up. The mod leaves leaders and protected groups intact. The existing model list and 10 m distance limit still apply.
+
+If no eligible passenger is found, two extra scans run 180 ms apart. The acceptance roll runs once, only after selection. The closest relevant rejected candidate can now trigger a specific message for a group restriction, unsupported model, mission or combat/fleeing state.
+
+## Changes in 0.31
+
+The main menu contains the mod switch, duration, price, vehicle influence, privacy and sway. Choose Settings with Cross or Right for passenger spawning, base chance, language and reset. Circle returns to the main menu, then closes it. Restore defaults keeps the chosen language.
+
+Both pages display the current vehicle modifier and the final acceptance chance for a new invitation. Green indicates an increase and pink a decrease. A damage penalty is itemized when active. With influence off or the base fixed at 0% or 100%, the vehicle modifier is shown for reference only. Vehicle details refresh approximately every 400 ms while the menu is open.
+
+## Changes in 0.30
+
+Both settings default to On. Toggle them independently in the menu with Left or Right. Restore defaults enables both. Settings last for the session.
+
+**Car influence** adjusts the base chance at invitation time. A base of 0 or 100 remains absolute. Selected executive sedans gain 10 percentage points and selected luxury SUVs gain 15. Sports and super classes gain 20 and 30 points. Industrial and commercial classes lose 15. Body health below 500 or engine health below 400 subtracts 25 points once, stacking with the class adjustment. The result stays between 0 and 100. Model and class mappings are estimates, particularly for replacement vehicles. Edit the premium list in `src/observers.h`.
+
+**Smart privacy** replaces the payment action with a warning when the spot is exposed. Move elsewhere or wait for the area to clear, then press Cross again. Circle still dismisses the passenger. Monitoring stops once payment succeeds. No wanted level is added.
+
+- The mod checks nearby people while parked about every 400 ms and again on confirmation. It ignores the two participants and other occupants of their car.
+- Police within 18 m, pedestrians within 5 m, people facing the car within 12 m and moving traffic with occupants within 8 m can block payment. Vertical separation above 3.5 m is ignored. Visibility is checked when the line-of-sight native is available.
+- Results depend on native availability and the game's nearby pedestrian list. Empty vehicles do not count as witnesses. The existing convertible roof check remains independent.
 
 ## Changes in 0.27
 

@@ -14,11 +14,11 @@
   <img src="art/showcase-right.png" alt="ViceNights character artwork, right" width="16%">
 </p>
 
-[**Download v0.27 for PS5**](https://github.com/yDarkJS/ViceNights/releases/tag/v0.27) · [Watch the full showcase on YouTube](https://www.youtube.com/watch?v=0iKNQtivYbA) · [Vertical showcase](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Vertical-V2.mp4)
+[**Download v0.33 for PS5**](https://github.com/yDarkJS/ViceNights/releases/tag/v0.33) · [Watch the full showcase on YouTube](https://www.youtube.com/watch?v=0iKNQtivYbA) · [Vertical showcase](https://github.com/yDarkJS/ViceNights/releases/download/v0.27/ViceNights-Vertical-V2.mp4)
 
 ![Platform](https://img.shields.io/badge/Platform-PS5-0070D1)
 ![Game](https://img.shields.io/badge/Game-GTA%20VI-ff1493)
-![Version](https://img.shields.io/badge/Version-0.27-ff0080)
+![Version](https://img.shields.io/badge/Version-0.33-ff0080)
 ![Language](https://img.shields.io/badge/Language-C++-00599C)
 ![Mode](https://img.shields.io/badge/Mode-Story%20Mode-success)
 
@@ -35,6 +35,16 @@ uses a compact interface and contextual controls to preserve
 immersion.
 
 Created by PedroModz (yDarkJS).
+
+## New in v0.33 — Immersion & Realism Update
+
+- Vehicle influence: vehicle category and damage affect the invitation chance.
+- Smart Privacy: surroundings influence whether an interaction can begin.
+- Redesigned main menu and Settings submenu, with real-time vehicle information.
+- Improved NPC detection and descriptive notifications in all three languages.
+
+[Read the full v0.33 changelog](CHANGELOG.md). Existing v0.27 showcase footage is retained above.
+
 
 ---
 
@@ -173,7 +183,7 @@ Custom vehicle packs may produce unexpected results.
 | Platform | PlayStation 5 |
 | GTA VI | 01.003.001 |
 | VIModLoader | Beta 0.36 |
-| ViceNights | 0.27 |
+| ViceNights | 0.33 |
 
 Compatibility with other game and loader versions
 has not been fully verified.

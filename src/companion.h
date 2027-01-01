@@ -7,23 +7,62 @@ struct Companion {
         constexpr uint64_t getLeader=0x2A016C13A3319724ull;
         return nativeExists(getLeader)?vh::invoke<Ped>(getLeader,g):Ped{};
     }
-    // Leave the leader and protected groups intact.
-    static bool origin(Ped p,Ped driver,Entity& old,Ped& head){
+    enum class Status { Ready, Leader, Protected, Own, Unclear, Missing };
+    static constexpr uint64_t getMember=0x30DC1268AEBAAB7Cull;
+    static Ped slot(Entity g,int i){
+        if(!nativeExists(getMember))return {};
+        Ped q=vh::invoke<Ped>(getMember,g,i);
+        if(q.valid()&&doesEntityExist(q)&&getPedGroupIndex(q)==g)return q;
+        return {};
+    }
+    static bool safeHead(Ped q,Ped driver){
+        return q.valid()&&q!=driver&&doesEntityExist(q)&&!isPedAPlayer(q)&&
+            !isEntityAMissionEntity(q)&&!isPedDeadOrDying(q);
+    }
+    static Status inspectGroup(Ped p,Ped driver,Entity& old,Ped& head){
+        if(!nativeExists(nid::GET_PED_GROUP_INDEX)||!nativeExists(nid::DOES_GROUP_EXIST))
+            return Status::Missing;
         old=getPedGroupIndex(p);
-        if(!doesGroupExist(old)){
-            old=Entity{};
-            return !vh::invoke<BOOL>(nid::IS_PED_IN_GROUP,p,0);
-        }
-        if(old==getPedGroupIndex(driver)||isEntityAMissionEntity(p))return false;
+        // An ambient pair may be flagged as grouped without a script group.
+        // Never remove a ped from an unidentified group. Try direct enrollment.
+        if(!doesGroupExist(old)){old=Entity{};return Status::Ready;}
+        if(old==getPedGroupIndex(driver))return Status::Own;
+        if(isEntityAMissionEntity(p))return Status::Protected;
         head=groupLeader(old);
-        return head.valid()&&head!=p&&head!=driver&&doesEntityExist(head)&&
-            !isPedAPlayer(head)&&!isEntityAMissionEntity(head)&&!isPedDeadOrDying(head)
-            &&isPedGroupMember(p,old);
+        if(head==p)return Status::Leader;
+        if(head.valid()&&doesEntityExist(head)){
+            if(!safeHead(head,driver))return Status::Protected;
+            // Matching group handles for the ped and its leader are sufficient.
+            if(getPedGroupIndex(head)==old||isPedGroupMember(p,old))return Status::Ready;
+        }else{
+            // If the leader lookup is empty, require a verified follower
+            // slot and a second live member as a restoration anchor.
+            bool listed=false;
+            head=Ped{};
+            for(int i=0;i<7;++i){
+                Ped other=slot(old,i);
+                if(other==p)listed=true;
+                else if(safeHead(other,driver))head=other;
+            }
+            if(listed&&head.valid())return Status::Ready;
+        }
+        return Status::Unclear;
     }
-    static bool eligible(Ped p,Ped driver){
+    static Status status(Ped p,Ped driver){
         Entity old{};Ped head{};
-        return nativeExists(nid::IS_PED_IN_GROUP)&&origin(p,driver,old,head);
+        return inspectGroup(p,driver,old,head);
     }
+    static bool eligible(Ped p,Ped driver){return status(p,driver)==Status::Ready;}
+    template<class Fn> static void peers(Ped focus,Ped driver,Fn inspect){
+        if(!focus.valid()||!doesEntityExist(focus)||!isEntityAPed(focus))return;
+        auto g=getPedGroupIndex(focus);
+        if(!doesGroupExist(g)||g==getPedGroupIndex(driver))return;
+        for(int i=0;i<7;++i){
+            Ped q=slot(g,i);
+            if(q.valid()&&q!=focus)inspect(q);
+        }
+    }
+    bool anchored=false;
     Ped passenger{};
     uint64_t model=0;
     bool matches(){
@@ -37,7 +76,8 @@ struct Companion {
         if(member())removePedFromGroup(passenger);
         if(original.valid()&&matches()&&doesGroupExist(original)&&
            doesEntityExist(leader)&&getEntityModel(leader)==leaderModel&&
-           groupLeader(original)==leader&&!isPedDeadOrDying(leader)&&
+           (anchored?(!groupLeader(original).valid()&&getPedGroupIndex(leader)==original):
+                     groupLeader(original)==leader)&&!isPedDeadOrDying(leader)&&
            !doesGroupExist(getPedGroupIndex(passenger))&&
            !vh::invoke<BOOL>(nid::IS_PED_IN_GROUP,passenger,0))
             setPedAsGroupMember(passenger,original);
@@ -56,12 +96,15 @@ struct Companion {
             playerGroup=vh::invoke<Entity>(groupId,getPlayerIndex());
         if(!doesGroupExist(playerGroup)||isPedGroupMember(ped,playerGroup))return false;
         Entity old{};Ped head{};
-        if(!origin(ped,driver,old,head)||old==playerGroup)return false;
+        if(inspectGroup(ped,driver,old,head)!=Status::Ready||old==playerGroup)return false;
         group=playerGroup;passenger=ped;model=getEntityModel(ped);
         if(old.valid()){
-            original=old;leader=head;leaderModel=getEntityModel(head);
+            original=old;leader=head;leaderModel=getEntityModel(head);anchored=!groupLeader(old).valid();
             removePedFromGroup(ped);
-            if(doesGroupExist(getPedGroupIndex(ped))){leave();return false;}
+            auto after=getPedGroupIndex(ped);
+            if(doesGroupExist(after)&&after!=old){leave();return false;}
+            // An old handle may linger for the rest of this tick. The final
+            // membership check below still forbids ungrouped boarding.
         }
         setPedAsGroupMember(ped,group);
         if(member())return true;
@@ -71,8 +114,7 @@ struct Companion {
     bool restore(Ped driver){
         if(!matches()||!doesGroupExist(group)||!(getPedGroupIndex(driver)==group))return false;
         if(member())return true;
-        if(vh::invoke<BOOL>(nid::IS_PED_IN_GROUP,passenger,0)||
-           doesGroupExist(getPedGroupIndex(passenger)))return false;
+        if(doesGroupExist(getPedGroupIndex(passenger)))return false;
         setPedAsGroupMember(passenger,group);
         return member();
     }

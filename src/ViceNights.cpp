@@ -39,6 +39,7 @@ static bool inRange(Entity p, Entity v){
 #include "animation.h"
 #include "privacy.h"
 #include "passenger_car.h"
+#include "observers.h"
 #include "relation.h"
 #include "spawn.h"
 
@@ -62,6 +63,8 @@ static void VISE_CALL tick(void* user,double){
     static Boarding boarding;static CarStatus vehicle;
     static SceneParking parking;
     static Privacy privacy;
+    static Search search;
+    static nightlife::Scan scan;
     static vn::AnimationBridge<> animations;
     static Ride ride; static Payment gate; static ShotGuard guard;
     enum State{Idle,Select,Board,Waiting,Shot,Exit};static State state=Idle;
@@ -96,7 +99,22 @@ static void VISE_CALL tick(void* user,double){
         if(menu.update(pad.buttons,ok,state==Idle||(!phone&&state==Waiting&&doesEntityExist(v)&&doesEntityExist(p)&&!isPedDeadOrDying(p)&&playerPedId()==me&&stopped(v)&&seat(v,0)==p&&seat(v,-1)==me),spawn)){
             blockGameInput(VH_BLOCK_PAD_NAV);
             gate.armed=false;
-            if(menu.open)settings();
+            if(menu.open){
+                static Vehicle last{};
+                static nightlife::Rating current{};
+                static unsigned readAt=0;
+                static bool blocked=false;
+                Ped player=playerPedId();
+                Vehicle car=player.valid()&&isPedInAnyVehicle(player)?getVehiclePedIsUsing(player):Vehicle{};
+                if(!car.valid()||!doesEntityExist(car)){last=Vehicle{};settings();}
+                else{
+                    if(car!=last||now-readAt>=400){
+                        last=car;readAt=now;blocked=!vehicleFilter::allowed(car);
+                        if(!blocked)current=nightlife::rating(car);
+                    }
+                    settings(blocked?nullptr:&current,blocked);
+                }
+            }
             if(spawn){
                 if(state==Idle)requestPassenger(host);
                 else showNotification(lang::occupied());
@@ -115,7 +133,7 @@ static void VISE_CALL tick(void* user,double){
             if(isCinematicCamRendering()){showNotification(lang::cinematic());continue;}
             if(!isVehicleSeatFree(v,0)){showNotification(lang::occupied());continue;}
             p=Entity{};
-            state=Select;start=now;dt=0;
+            search=Search{};state=Select;start=now;dt=0;
         }
         if(state==Select){
             if(input.cancel || input.mock || !doesEntityExist(v) || playerPedId()!=me ||
@@ -126,10 +144,23 @@ static void VISE_CALL tick(void* user,double){
             if(dt>5000){state=Idle;continue;}
             Entity target{};
             if(getPlayerInteractionTargetEntity(target))p=target;
-            if(!input.greet)continue;
+            if((!input.greet&&!search.tries)||!search.ready(now))continue;
             if(!vehicleFilter::allowed(v)){notice.vehicleBlocked(now);state=Idle;continue;}
-            p=pickPassenger(p,me,v);
-            if(!isNight()||!p.valid()||!inRange(p,v)){showNotification(lang::none());state=Idle;continue;}
+            if(!isNight()){state=Idle;continue;}
+            Ped selected=pickPassenger(p,me,v,&search.reason);
+            if(!selected.valid()){
+                if(search.retry(now))continue;
+                showNotification(search.reason==Miss::Leader?lang::leaderBlocked():
+                    search.reason==Miss::ProtectedGroup?lang::protectedGroup():
+                    search.reason==Miss::OwnGroup?lang::ownGroup():
+                    search.reason==Miss::Missing?lang::loader():
+                    search.reason==Miss::Group?lang::groupBusy():
+                    search.reason==Miss::Model?lang::unknownModel():
+                    search.reason==Miss::Protected?lang::protectedPed():
+                    search.reason==Miss::Busy?lang::busyPed():lang::none());
+                state=Idle;continue;
+            }
+            p=selected;
             blockGameInput(VH_BLOCK_PAD_NAV);
             if(Privacy::needsRoof(v)){
                 notice.requestPrivacy(now);state=Idle;continue;
@@ -137,7 +168,7 @@ static void VISE_CALL tick(void* user,double){
             privacy=Privacy{};
             static unsigned session=0;
             if(!session)session=now|1u;
-            if(!invites::accepts(p.a,p.b,getEntityModel(p),session,menu.chance)){
+            if(!invites::accepts(p.a,p.b,getEntityModel(p),session,menu.influence?nightlife::adjusted(v,menu.chance):menu.chance)){
                 showNotification(lang::declined());
                 state=Idle;continue;
             }
@@ -217,7 +248,7 @@ static void VISE_CALL tick(void* user,double){
                 continue;
             }
             if(entry==Ride::Entry::Seated){
-                vehicle.check();state=Waiting;gate=Payment{};continue;
+                vehicle.check();state=Waiting;scan={};gate=Payment{};continue;
             }
             showNotification(lang::boardFailed());
         }
@@ -227,8 +258,23 @@ static void VISE_CALL tick(void* user,double){
                 bool blocked=Privacy::needsRoof(v);
                 if(privacy.warnOnce(blocked))notice.requestPrivacy(now);
                 if(blocked)offer=false;
-                else {notice.clearPrivacy();prompt();}
+                else {
+                    notice.clearPrivacy();
+                    if(menu.smart){
+                        if(scan.due(now,input.confirm)){
+                            scan.spot=nightlife::inspect(me,p,v);
+                            scan.last=now;scan.fresh=true;
+                        }
+                        if(scan.spot!=nightlife::Spot::Clear){
+                            offer=false;
+                            prompt(scan.spot==nightlife::Spot::Police?lang::policeNear():
+                                   scan.spot==nightlife::Spot::Traffic?lang::traffic():lang::privatePlace());
+                        }
+                    }else scan.fresh=false;
+                    if(offer)prompt();
+                }
             }
+            if(!offer&&(!parked||phone||!ok))scan.fresh=false;
             if(!gate.pressed(offer,pad.buttons,input.confirm))continue;
             if(!vehicleFilter::allowed(v)){
                 notice.vehicleBlocked(now);gate=Payment{};state=Exit;start=0;continue;
@@ -259,7 +305,7 @@ extern "C" __declspec(dllexport) vise_status_t VISE_CALL vise_plugin_init(const 
        host->size<offsetof(vise_host_api_v1,invoke_native)+sizeof(host->invoke_native) ||
        !host->invoke_native || !host->register_tick) return VISE_ERR_INVALID_ARG;
     info->abi_major=1; info->abi_minor=host->abi_minor;
-    info->name={"ViceNights",10}; info->version={"0.27",4}; info->author={"PedroModz",9};
+    info->name={"ViceNights",10}; info->version={"0.33",4}; info->author={"PedroModz",9};
     static vise_handle_t h{};
     return host->register_tick(host->ctx,tick,const_cast<vise_host_api_v1*>(host),&h);
 }

@@ -9,12 +9,13 @@ namespace nid{enum{SET_BLOCKING_OF_NON_TEMPORARY_EVENTS=1,GET_PED_GROUP_INDEX,IS
 int group=0,driverGroup=10,removed=0,model=100,calls=0,missing=-1;
 bool block=false,combat=false,deny=false;
 bool nativeExists(uint64_t id){return id!=missing;}
+bool isEntityAPed(Ped p){return p.valid();}
 bool doesEntityExist(Ped p){return p.valid();}
 int getEntityModel(Ped){return model;}
 int getPlayerIndex(){return 0;}
-Entity getPedGroupIndex(Ped p){return {p.id==1?group:driverGroup};}
+Entity getPedGroupIndex(Ped p){return {p.id==1?group:p.id==4?23:driverGroup};}
 bool doesGroupExist(Entity e){return e.valid();}
-bool isPedGroupMember(Ped,Entity e){return group==e.id;}
+bool delayed=false;bool isPedGroupMember(Ped,Entity e){return !delayed&&group==e.id;}
 void setPedAsGroupMember(Ped,Entity e){if(!deny||e.id==23)group=e.id;}
 void removePedFromGroup(Ped){removed++;group=0;}
 void setBlockingOfNonTemporaryEvents(Ped,bool b){block=b;}
@@ -25,10 +26,13 @@ void showNotification(const char*){}
 bool isEntityAMissionEntity(Ped){return false;}
 bool isPedAPlayer(Ped p){return p.id==2;}
 bool isPedDeadOrDying(Ped){return false;}
-int headId=0;
+int headId=0,slotId=0;bool ambient=false,anchor=false;
 namespace vh {
 template<class T> T invoke(uint64_t, int){return T{driverGroup};}
-template<class T> T invoke(uint64_t, Ped,int){return group!=0;}
+template<class T> T invoke(uint64_t, Ped,int slot){
+ if constexpr(std::is_same_v<T,Ped>)return Ped{slot==slotId?1:anchor&&slot==5?4:0};
+ else return ambient||group!=0;
+}
 template<class T> T invoke(uint64_t, Ped,Entity){return combat;}
 template<class T> T invoke(uint64_t id,Ped){if constexpr(std::is_same_v<T,Ped>)return T{headId};
 else return id==0x0FCD5772D974C514ull?block:0;}
@@ -55,11 +59,27 @@ int main(){
  group=0;b.release();
  deny=false;b.begin(p,v,me);model++;b.release();assert(removed==1);
  group=23;headId=1;assert(!b.begin(p,v,me)&&group==23);
- headId=4;assert(b.begin(p,v,me)&&group==10);
+ headId=4;delayed=true;
+ int peers=0;
+ Companion::peers(Ped{4},me,[&](Ped other){assert(other==p);++peers;});
+ assert(peers==1);
+ assert(Companion::eligible(p,me));
+ assert(b.begin(p,v,me)&&group==10);b.release();assert(group==23);delayed=false;
+ assert(b.begin(p,v,me)&&group==10);
  b.release();assert(group==23);
  deny=true;assert(!b.begin(p,v,me)&&group==23);deny=false;
  assert(b.begin(p,v,me));headId=5;b.release();assert(group==0);
  group=23;assert(b.begin(p,v,me));group=77;b.release();assert(group==77);
+ group=0;ambient=true;headId=0;
+ assert(b.begin(p,v,me)&&group==10);b.release();assert(group==0);
+ deny=true;int before=calls;assert(!b.begin(p,v,me)&&calls==before);deny=false;
+ ambient=false;group=23;headId=4;slotId=6;peers=0;
+ Companion::peers(Ped{4},me,[&](Ped other){assert(other==p);++peers;});assert(peers==1);
+ headId=0;anchor=true;assert(b.begin(p,v,me)&&group==10);b.release();assert(group==23);
+ anchor=false;assert(Companion::status(p,me)==Companion::Status::Unclear);
+ headId=2;assert(Companion::status(p,me)==Companion::Status::Protected);
+ headId=1;assert(Companion::status(p,me)==Companion::Status::Leader);
+ group=10;assert(Companion::status(p,me)==Companion::Status::Own);
  puts("Temporary companion, combat, restore, group change, missing natives, reused handle OK");
 }
 

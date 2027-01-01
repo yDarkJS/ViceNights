@@ -16,7 +16,7 @@ cl %flags% /LD ..\src\ViceNights.cpp VN.lib /Fe:ViceNights.asi /link /Brepro || 
 if /i not "%~1"=="test" goto done
 if not exist art mkdir art
 copy /y ..\art\banner.png art\banner.png >nul
-for %%t in (class_test privacy_test parking_test boardtest crowd_test ride_test cartest invtest motion_test notice_test pad_test pay_test reltest menu_test) do (
+for %%t in (nightlife_test class_test privacy_test parking_test boardtest crowd_test ride_test cartest invtest motion_test notice_test pad_test pay_test reltest menu_test) do (
     cl %flags% ..\tests\%%t.cpp gdiplus.lib ole32.lib /Fe:%%t.exe || exit /b 4
     %%t.exe || exit /b 5
 )
